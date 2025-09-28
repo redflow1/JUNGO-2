@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  phone     String?
+  role      UserRole @default(VOYAGEUR)
+  createdAt DateTime @default(now())
+  
+  bookings    Booking[]
+  reviews     Review[]
+  partnerProfile PartnerProfile?
+}
+
+enum UserRole { 
+  VOYAGEUR 
+  PARTENAIRE 
+}
+
+model PartnerProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName String?
+  isVerified  Boolean  @default(false)
+  paystackSubaccountId String? @unique // Stocke l'ID du sous-compte Paystack
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  listings    Listing[]
+}
+
+model Listing {
+  id            String      @id @default(cuid())
+  title         String
+  description   String
+  pricePerNight Float
+  location      String
+  type          ListingType
+  partnerId     String
+  partner       PartnerProfile @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  images        String[]
+  amenities     String[]
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  bookings      Booking[]
+  reviews       Review[]
+}
+
+enum ListingType { 
+  LOGEMENT 
+  VOITURE 
+  ACTIVITE 
+}
+
+model Booking {
+  id        String   @id @default(cuid())
+  startDate DateTime
+  endDate   DateTime
+  totalPrice Float
+  status    BookingStatus @default(PENDING)
+  paystackReference String? // Référence de la transaction Paystack
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  rating    Int
+  comment   String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
